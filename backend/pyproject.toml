@@ -1,0 +1,15 @@
+[project]
+name = "kothakhata-backend"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi>=0.115", "uvicorn[standard]", "sqlalchemy>=2.0.30", "alembic", "psycopg[binary]>=3.2",
+  "pydantic>=2.8", "pydantic-settings", "httpx", "rapidfuzz", "openpyxl", "weasyprint",
+  "google-genai", "pyjwt", "bcrypt", "python-multipart", "tzdata",
+]
+[dependency-groups]
+dev = ["pytest", "pypdf"]
+[tool.uv]
+package = false
+[tool.pytest.ini_options]
+testpaths = ["tests"]

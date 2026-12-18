@@ -1,0 +1,24 @@
+@import "tailwindcss";
+@theme {
+  --font-sans: "Inter Variable", "Hind Siliguri", system-ui, sans-serif;
+  --color-brand: #0f766e;
+  --color-brand-dark: #115e59;
+  --color-ink: #17211f;
+  --color-soft: #55635f;
+  --color-line: #dfe6e4;
+  --color-page: #f5f7f6;
+}
+@layer base {
+  body { @apply bg-page text-ink font-sans antialiased; font-variant-numeric: tabular-nums; }
+  button, [role="button"], select { cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: .55; }
+  :focus-visible { outline: 3px solid #5eead4; outline-offset: 1px; }
+  dialog { margin: auto; }
+  dialog::backdrop { background: rgb(10 25 22 / .5); }
+}
+@layer components {
+  .card { @apply rounded-xl border border-line bg-white; }
+  .input { @apply min-h-11 w-full rounded-lg border border-line bg-white px-3 text-base; }
+  .th { @apply whitespace-nowrap px-3 py-2.5 text-left text-sm font-semibold text-soft; }
+  .td { @apply px-3 py-3 align-middle; }
+}

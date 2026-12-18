@@ -1,0 +1,29 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { Building2, CheckCircle2, KeyRound, Lock, LogOut, Plus, PowerOff } from "lucide-react";
+import LangSwitch from "@/components/LangSwitch";
+import { Btn, Confirm, Empty, Field, Load, Modal, Page } from "@/components/ui";
+import { api, useApi, useApp } from "@/lib/app";
+import { day, phone } from "@/lib/format";
+
+interface T { id: string; name: string; name_bn: string; address: string; is_active: boolean; created_at: string; staff_count: number; last_entry_at: string | null; owner_name: string | null; owner_phone: string | null }
+function Add({ onClose }: { onClose: () => void }) {
+  const { t, toast, changed, errText } = useApp(), [f, setF] = useState({ name: "", name_bn: "", address: "", owner_name: "", owner_phone: "", owner_password: "" }), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
+  const inp = (k: keyof typeof f, p: React.InputHTMLAttributes<HTMLInputElement> = {}) => <input className="input" value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} {...p} />;
+  return <Modal title={t("ad.add")} onClose={onClose}><form className="space-y-4" onSubmit={async e => { e.preventDefault(); setBusy(true); try { await api("/admin/tenants", { body: f }); toast(t("saved")); changed(); onClose(); } catch (x) { setErr(errText(x)); setBusy(false); } }}>
+    <Field label={t("s.name")}>{inp("name", { required: true })}</Field><Field label={t("s.name_bn")}>{inp("name_bn")}</Field><Field label={t("s.address")}>{inp("address")}</Field><hr className="border-line" /><Field label={t("ad.owner")}>{inp("owner_name", { required: true })}</Field><Field label={t("ad.owner_phone")}>{inp("owner_phone", { required: true, inputMode: "tel", placeholder: "01XXXXXXXXX" })}</Field>
+    <Field label={t("s.pass")}>{inp("owner_password", { required: true, type: "password", minLength: 8, autoComplete: "new-password" })}</Field>{err && <p role="alert" className="rounded-lg bg-red-50 p-3 font-medium text-red-800">{err}</p>}<Btn kind="main" type="submit" busy={busy} className="w-full">{t("save")}</Btn></form></Modal>;
+}
+export default function Admin() {
+  const { t, lang, me, pick, toast, changed } = useApp(), router = useRouter(), ok = me?.role === "SUPER_ADMIN", ts = useApi<T[]>(ok ? "/admin/tenants" : null), [add, setAdd] = useState(false), [sw, setSw] = useState<T | null>(null), [pw, setPw] = useState<T | null>(null), [p, setP] = useState("");
+  useEffect(() => { if (me === null) router.replace("/login"); else if (me && !ok) router.replace("/dashboard"); }, [me, ok, router]);
+  if (!ok) return null;
+  return <><header className="flex items-center gap-3 border-b border-line bg-white px-4 py-3"><img src="/icon.svg" alt="" className="size-9" /><div><b>KothaKhata</b><div className="text-sm text-soft">{t("role.SUPER_ADMIN")}</div></div><div className="ml-auto flex gap-2"><LangSwitch /><Btn onClick={async () => { await api("/auth/logout", { method: "POST" }).catch(() => {}); location.href = "/login"; }}><LogOut size={18} /><span className="hidden sm:inline">{t("logout")}</span></Btn></div></header>
+    <main className="mx-auto max-w-6xl p-4 md:p-6"><Page title={t("ad.title")} q={t("ad.q")} actions={<Btn kind="main" onClick={() => setAdd(true)}><Plus size={18} />{t("ad.add")}</Btn>}><p className="flex items-center gap-2 text-soft"><Lock size={17} />{t("ad.private")}</p>
+      <Load data={ts.data} error={ts.error} retry={ts.reload}>{!ts.data?.length ? <Empty title={t("ad.add")} /> : <ul className="grid gap-4 md:grid-cols-2">{ts.data.map(x => <li key={x.id} className="card space-y-3 p-5"><div className="flex items-start gap-3"><Building2 className="text-brand" /><div className="flex-1"><div className="text-lg font-bold">{pick(x.name_bn, x.name)}</div><div className="text-sm text-soft">{x.address}</div></div><span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold ${x.is_active ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-800"}`}>{x.is_active ? <CheckCircle2 size={15} /> : <PowerOff size={15} />}{t(x.is_active ? "ad.on" : "ad.off")}</span></div>
+        <dl className="grid grid-cols-3 gap-2 rounded-lg bg-page p-3"><div><dt className="text-sm text-soft">{t("ad.owner")}</dt><dd className="font-medium">{x.owner_name}<br />{phone(x.owner_phone)}</dd></div><div><dt className="text-sm text-soft">{t("ad.staff")}</dt><dd className="font-medium">{x.staff_count}</dd></div><div><dt className="text-sm text-soft">{t("ad.last")}</dt><dd className="font-medium">{x.last_entry_at ? day(x.last_entry_at, lang) : t("ad.never")}</dd></div></dl>
+        <div className="flex flex-wrap gap-2"><Btn sm onClick={() => { setP(""); setPw(x); }}><KeyRound size={16} />{t("ad.reset")}</Btn><Btn sm onClick={() => x.is_active ? setSw(x) : api("/admin/tenants/" + x.id, { method: "PATCH", body: { is_active: true } }).then(() => { toast(t("saved")); changed(); })}><PowerOff size={16} />{t(x.is_active ? "ad.turn_off" : "ad.turn_on")}</Btn></div></li>)}</ul>}</Load></Page></main>
+    {add && <Add onClose={() => setAdd(false)} />}{sw && <Confirm title={t("ad.off.t")} text={t("ad.off.d")} yes={t("ad.turn_off")} onClose={() => setSw(null)} onYes={async () => { await api("/admin/tenants/" + sw.id, { method: "PATCH", body: { is_active: false } }); toast(t("saved")); changed(); }}><b>{pick(sw.name_bn, sw.name)}</b></Confirm>}
+    {pw && <Confirm kind="main" title={t("ad.reset")} text={`${pw.owner_name} · ${phone(pw.owner_phone)}`} yes={t("save")} onClose={() => setPw(null)} onYes={async () => { await api(`/admin/tenants/${pw.id}/reset-owner-password`, { body: { password: p } }); toast(t("saved")); }}><Field label={t("s.pass")}><input className="input" type="password" autoComplete="new-password" value={p} onChange={e => setP(e.target.value)} /></Field></Confirm>}</>;
+}
